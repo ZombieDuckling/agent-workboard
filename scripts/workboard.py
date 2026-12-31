@@ -1987,6 +1987,8 @@ def cmd_move(args: argparse.Namespace) -> int:
         raise SystemExit(f"Unknown card id: {args.id}")
     agent = args.agent or card.get("last_agent") or card.get("owner_agent") or "unknown"
     try:
+        if args.note is not None:
+            _validate_comment_text(args.note)
         update_card(args.id, {"column": args.column}, agent)
         if args.note is not None:
             add_comment(args.id, args.note, agent)

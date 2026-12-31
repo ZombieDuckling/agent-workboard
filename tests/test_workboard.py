@@ -125,6 +125,15 @@ class WorkboardTests(unittest.TestCase):
                     break
             workboard.save_wakes(queue)
 
+    def test_move_with_rejected_note_leaves_card_in_place(self) -> None:
+        card = workboard.create_card({"project_id": "sample-app", "title": "Bad note"}, "tester")
+        for note in ("", "x" * (workboard.COMMENT_MAX_LEN + 1)):
+            args = argparse.Namespace(id=card["id"], column="done", agent="tester", note=note)
+            with self.assertRaises(SystemExit), contextlib.redirect_stdout(io.StringIO()):
+                workboard.cmd_move(args)
+            loaded = workboard.find_card(workboard.load_board(), card["id"])
+            self.assertEqual(loaded["column"], "backlog")
+
     def test_key_and_seq_assignment_on_create(self) -> None:
         first = workboard.create_card({"project_id": "sample-app", "title": "First"}, "agent-a")
         second = workboard.create_card({"project_id": "sample-app", "title": "Second"}, "agent-b")
