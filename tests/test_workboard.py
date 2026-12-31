@@ -125,6 +125,29 @@ class WorkboardTests(unittest.TestCase):
                     break
             workboard.save_wakes(queue)
 
+    def test_http_need_answer_with_bad_status_changes_nothing(self) -> None:
+        card = workboard.create_card({"project_id": "sample-app", "title": "Bad status"}, "tester")
+        _, need = workboard.add_need(card["id"], "Which branch?", "wb-worker")
+        path = f"/api/cards/{card['id']}/needs/{need['id']}"
+        json_headers = {"Content-Type": "application/json"}
+        serve_globals = server = server_thread = None
+        try:
+            serve_globals, server, server_thread, port = self._start_server()
+            body = json.dumps({"answer": "main", "status": "bogus"})
+            status, _, _ = self._request(port, "PATCH", path, body=body, headers=json_headers)
+            self.assertEqual(status, 400)
+            loaded = workboard.find_card(workboard.load_board(), card["id"])
+            self.assertEqual(loaded["needs"][0]["status"], "open")
+            self.assertEqual(workboard.load_wakes()["wakes"], [])
+
+            body = json.dumps({"answer": "main", "status": "resolved", "wake": False})
+            status, raw, _ = self._request(port, "PATCH", path, body=body, headers=json_headers)
+            self.assertEqual(status, 200)
+            self.assertEqual(json.loads(raw.decode("utf-8"))["need"]["status"], "resolved")
+        finally:
+            if serve_globals is not None:
+                self._stop_server(serve_globals, server, server_thread)
+
     def test_move_with_rejected_note_leaves_card_in_place(self) -> None:
         card = workboard.create_card({"project_id": "sample-app", "title": "Bad note"}, "tester")
         for note in ("", "x" * (workboard.COMMENT_MAX_LEN + 1)):

@@ -509,6 +509,10 @@ class Handler(BaseHTTPRequestHandler):
             if "answer" not in body and "status" not in body:
                 self.send_json(400, {"error": "body must include answer or status"})
                 return
+            # The answer is saved first, so a bad status must be rejected before it.
+            if "answer" in body and "status" in body and body["status"] not in ("open", "answered", "resolved"):
+                self.send_json(400, {"error": "status must be open, answered or resolved; nothing was changed"})
+                return
             card = None
             need = None
             wake_entry = None
