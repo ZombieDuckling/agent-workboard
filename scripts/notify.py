@@ -119,8 +119,8 @@ def send_command(command: str, title: str, subtitle: str, message: str) -> None:
             )
             if result.returncode != 0:
                 print(f"notify command failed ({result.returncode}): {result.stderr.strip()[-300:]}", file=sys.stderr, flush=True)
-        except (OSError, subprocess.SubprocessError) as exc:
-            print(f"notify command failed: {exc}", file=sys.stderr, flush=True)
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            print(f"notify command failed: {exc}; check WB_NOTIFY_CMD", file=sys.stderr, flush=True)
 
     threading.Thread(target=run, daemon=True).start()
 

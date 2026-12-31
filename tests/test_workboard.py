@@ -1508,6 +1508,13 @@ class SetupTests(unittest.TestCase):
         self.assertTrue(text.startswith("codex replied on APP-1\n"))
         self.assertIn("Done, see auth.ts", text)
 
+    def test_notify_command_with_unclosed_quote_says_what_to_fix(self) -> None:
+        errors = io.StringIO()
+        with mock.patch.object(notify.threading, "Thread", side_effect=lambda target, daemon: mock.Mock(start=target)), \
+                contextlib.redirect_stderr(errors):
+            notify.send_command('curl -d "oops', "title", "subtitle", "message")
+        self.assertEqual(errors.getvalue(), "notify command failed: No closing quotation; check WB_NOTIFY_CMD\n")
+
 
 HERDR_BIN = REPO_ROOT / "herdr" / "bin"
 
